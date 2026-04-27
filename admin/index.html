@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizPlatform — Admin Panel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #3B4BA6;
+      --primary-dark: #1E3A8A;
+      --success: #059669;
+      --danger: #DC2626;
+      --warning: #D97706;
+      --bg: #F1F5F9;
+      --sidebar-w: 240px;
+      --card-radius: 12px;
+    }
+    body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #1E293B; display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w); background: var(--primary-dark); color: #fff;
+      display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+    }
+    .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.15); }
+    .sidebar-logo h2 { font-size: 1.2rem; font-weight: 700; }
+    .sidebar-logo span { font-size: .75rem; opacity: .6; }
+    .sidebar-nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer;
+      font-size: .9rem; transition: background .2s; color: rgba(255,255,255,.8); border: none; background: none; width: 100%; text-align: left; }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,.12); color: #fff; }
+    .nav-item .icon { font-size: 1.1rem; width: 20px; text-align: center; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.1); font-size: .8rem; opacity: .6; }
+
+    /* ── Main ── */
+    #main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    #topbar {
+      background: #fff; border-bottom: 1px solid #E2E8F0; padding: 0 28px;
+      height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
+    }
+    #topbar h3 { font-size: 1.1rem; font-weight: 600; color: #1E293B; }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .admin-badge { background: var(--primary); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: .8rem; font-weight: 600; }
+    #content { padding: 28px; flex: 1; }
+
+    /* ── Sections ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── Cards ── */
+    .card { background: #fff; border-radius: var(--card-radius); padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .stat-card { background: #fff; border-radius: var(--card-radius); padding: 22px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.07);
+      display: flex; flex-direction: column; gap: 6px; border-left: 4px solid; }
+    .stat-card.blue   { border-color: #3B82F6; }
+    .stat-card.green  { border-color: #10B981; }
+    .stat-card.purple { border-color: #8B5CF6; }
+    .stat-card.orange { border-color: #F97316; }
+    .stat-card.yellow { border-color: #EAB308; }
+    .stat-card.cyan   { border-color: #06B6D4; }
+    .stat-num { font-size: 2rem; font-weight: 700; color: #1E293B; }
+    .stat-label { font-size: .82rem; color: #64748B; font-weight: 500; }
+    .stat-sub { font-size: .75rem; color: #94A3B8; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    thead th { background: #F8FAFF; padding: 12px 14px; text-align: left; font-weight: 600;
+      color: #475569; border-bottom: 2px solid #E2E8F0; white-space: nowrap; }
+    tbody tr { border-bottom: 1px solid #F1F5F9; transition: background .15s; }
+    tbody tr:hover { background: #F8FAFF; }
+    tbody td { padding: 11px 14px; color: #334155; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+    .badge-green  { background: #D1FAE5; color: #065F46; }
+    .badge-red    { background: #FEE2E2; color: #991B1B; }
+    .badge-blue   { background: #DBEAFE; color: #1E40AF; }
+    .badge-yellow { background: #FEF3C7; color: #92400E; }
+    .badge-purple { background: #EDE9FE; color: #5B21B6; }
+
+    /* ── Buttons ── */
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: .85rem; font-weight: 600; cursor: pointer; border: none; transition: all .2s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-danger:hover  { background: #B91C1C; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-sm { padding: 5px 12px; font-size: .78rem; }
+    .btn-outline { background: transparent; border: 1.5px solid #CBD5E1; color: #475569; }
+    .btn-outline:hover { background: #F1F5F9; }
+
+    /* ── Forms ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: .83rem; font-weight: 600; color: #475569; }
+    input, select, textarea {
+      padding: 9px 12px; border: 1.5px solid #E2E8F0; border-radius: 8px;
+      font-size: .88rem; color: #1E293B; outline: none; transition: border .2s; width: 100%; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── Modal ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: none; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; padding: 28px; width: 100%; max-width: 540px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-header h3 { font-size: 1.05rem; font-weight: 700; }
+    .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #94A3B8; }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ── Search bar ── */
+    .search-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .search-input { padding: 9px 14px; border: 1.5px solid #E2E8F0; border-radius: 8px; font-size: .88rem;
+      outline: none; width: 260px; }
+    .search-input:focus { border-color: var(--primary); }
+
+    /* ── Toast ── */
+    #toast { position: fixed; bottom: 28px; right: 28px; background: #1E293B; color: #fff;
+      padding: 12px 22px; border-radius: 10px; font-size: .88rem; z-index: 999;
+      opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: var(--success); }
+    #toast.error   { background: var(--danger); }
+
+    /* ── Loading ── */
+    .loading { text-align: center; padding: 40px; color: #94A3B8; font-size: .9rem; }
+    .spinner { display: inline-block; width: 28px; height: 28px; border: 3px solid #E2E8F0;
+      border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #1E3A8A 0%, #3B4BA6 100%);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .login-card { background: #fff; border-radius: 18px; padding: 40px 36px; width: 100%; max-width: 400px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+    .login-card h1 { font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 4px; }
+    .login-card p  { color: #64748B; font-size: .88rem; margin-bottom: 28px; }
+    .login-error   { color: var(--danger); font-size: .83rem; margin-top: 10px; display: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      #sidebar { width: 60px; }
+      #sidebar .nav-item span, #sidebar .sidebar-logo p, #sidebar .sidebar-footer { display: none; }
+      #main { margin-left: 60px; }
+    }
+
+    /* ── Misc ── */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .section-header h2 { font-size: 1.15rem; font-weight: 700; color: #1E293B; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #94A3B8; }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+    .row-actions { display: flex; gap: 6px; }
+    .pagination { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
+    .page-btn { padding: 6px 12px; border: 1.5px solid #E2E8F0; border-radius: 6px; cursor: pointer; font-size: .82rem; background: #fff; }
+    .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>⚡ QuizPlatform</h1>
+    <p>Admin Panel — Sign in to continue</p>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="admin@quizplatform.com" value="admin@quizplatform.com"/>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" value="Admin@1234"/>
+    </div>
+    <div id="login-error" class="login-error">Invalid credentials. Please try again.</div>
+    <button class="btn btn-primary" style="width:100%;margin-top:20px;padding:12px" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <h2>⚡ QuizPlatform</h2>
+    <span>Admin Panel</span>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active" onclick="showSection('dashboard', this)">
+      <span class="icon">📊</span><span>Dashboard</span>
+    </button>
+    <button class="nav-item" onclick="showSection('users', this)">
+      <span class="icon">👥</span><span>Users</span>
+    </button>
+    <button class="nav-item" onclick="showSection('categories', this)">
+      <span class="icon">📂</span><span>Categories</span>
+    </button>
+    <button class="nav-item" onclick="showSection('results', this)">
+      <span class="icon">📈</span><span>Results</span>
+    </button>
+    <button class="nav-item" onclick="showSection('stats', this)">
+      <span class="icon">🏆</span><span>Stats</span>
+    </button>
+  </div>
+  <div class="sidebar-footer">
+    <div id="admin-name-display">Admin</div>
+    <button onclick="doLogout()" style="background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:.78rem;margin-top:4px;padding:0">
+      Sign out →
+    </button>
+  </div>
+</nav>
+
+<!-- Main -->
+<div id="main">
+  <div id="topbar">
+    <h3 id="page-title">Dashboard</h3>
+    <div class="topbar-right">
+      <span id="topbar-time" style="font-size:.8rem;color:#94A3B8"></span>
+      <span class="admin-badge">Admin</span>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="section-dashboard" class="section active">
+      <div class="stat-grid" id="stat-grid">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px">
+        <div class="card">
+          <h4 style="margin-bottom:14px;font-size:.95rem;color:#475569">Quizzes by Category</h4>
+          <div id="cat-chart" style="min-height:180px"></div>
+        </div>
+        <div class="card">
+          <h4 style="margin-bottom:14px;font-size:.95rem;color:#475569">Recent Activity</h4>
+          <div id="recent-activity"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div id="section-users" class="section">
+      <div class="section-header">
+        <h2>Users</h2>
+      </div>
+      <div class="card">
+        <div class="search-row">
+          <input class="search-input" id="user-search" placeholder="Search by name or email…" oninput="searchUsers()"/>
+          <span id="user-count" style="font-size:.83rem;color:#94A3B8"></span>
+        </div>
+        <div class="table-wrap" id="users-table"><div class="loading"><div class="spinner"></div></div></div>
+        <div class="pagination" id="users-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ── CATEGORIES ── -->
+    <div id="section-categories" class="section">
+      <div class="section-header">
+        <h2>Categories</h2>
+        <button class="btn btn-primary" onclick="openCatModal()">+ Add Category</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap" id="categories-table"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- ── RESULTS ── -->
+    <div id="section-results" class="section">
+      <div class="section-header"><h2>All Quiz Results</h2></div>
+      <div class="card">
+        <div class="table-wrap" id="results-table"><div class="loading"><div class="spinner"></div></div></div>
+        <div class="pagination" id="results-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ── STATS ── -->
+    <div id="section-stats" class="section">
+      <div class="section-header"><h2>Category Statistics</h2></div>
+      <div class="card">
+        <div class="table-wrap" id="stats-table"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="cat-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="cat-modal-title">Add Category</h3>
+      <button class="modal-close" onclick="closeCatModal()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Name *</label>
+        <input id="cat-name" placeholder="e.g. Programming"/>
+      </div>
+      <div class="form-group">
+        <label>Icon (emoji)</label>
+        <input id="cat-icon" placeholder="💻"/>
+      </div>
+      <div class="form-group">
+        <label>Color (hex)</label>
+        <input id="cat-color" type="color" value="#3B82F6"/>
+      </div>
+      <div class="form-group">
+        <label>Order</label>
+        <input id="cat-order" type="number" placeholder="1"/>
+      </div>
+      <div class="form-group full">
+        <label>Description *</label>
+        <textarea id="cat-desc" placeholder="Short description of this category…"></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Topics (comma separated)</label>
+        <input id="cat-topics" placeholder="React, Python, JavaScript"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeCatModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Save Category</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let token = localStorage.getItem('admin_token') || '';
+let currentCatId = null;
+let usersPage = 1, resultsPage = 1;
+
+// ── Auth ────────────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pass  = document.getElementById('login-pass').value;
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pass })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    if (data.user.role !== 'admin') throw new Error('Admin access required');
+
+    token = data.token;
+    localStorage.setItem('admin_token', token);
+    document.getElementById('admin-name-display').textContent = data.user.name;
+    document.getElementById('login-screen').style.display = 'none';
+    loadDashboard();
+  } catch (e) {
+    document.getElementById('login-error').style.display = 'block';
+    document.getElementById('login-error').textContent = e.message;
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('admin_token');
+  location.reload();
+}
+
+const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` });
+
+// ── Utils ────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  setTimeout(() => t.className = '', 3000);
+}
+
+function gradeColor(g) {
+  const m = { 'A+': 'green', A: 'green', B: 'blue', C: 'yellow', D: 'yellow', F: 'red' };
+  return m[g] || 'blue';
+}
+
+function timeAgo(dateStr) {
+  const s = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s/60)}m ago`;
+  if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+
+// ── Navigation ───────────────────────────────────────────
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById(`section-${name}`).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('page-title').textContent = btn.querySelector('span:last-child').textContent;
+  if (name === 'dashboard')  loadDashboard();
+  if (name === 'users')      loadUsers();
+  if (name === 'categories') loadCategories();
+  if (name === 'results')    loadResults();
+  if (name === 'stats')      loadStats();
+}
+
+// Clock
+setInterval(() => {
+  document.getElementById('topbar-time').textContent = new Date().toLocaleTimeString();
+}, 1000);
+
+// Auto-login if token exists
+if (token) {
+  document.getElementById('login-screen').style.display = 'none';
+  loadDashboard();
+}
+
+// ── DASHBOARD ────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const res = await fetch(`${API}/admin/dashboard`, { headers: headers() });
+    const { data } = await res.json();
+    const { stats, quizPerCategory, recentActivity } = data;
+
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-card blue">
+        <div class="stat-num">${stats.totalUsers}</div>
+        <div class="stat-label">Total Users</div>
+        <div class="stat-sub">+${stats.newUsers} this week</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-num">${stats.totalResults}</div>
+        <div class="stat-label">Quizzes Taken</div>
+        <div class="stat-sub">${stats.totalQuizzes} generated</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-num">${stats.avgScore}%</div>
+        <div class="stat-label">Avg Score</div>
+        <div class="stat-sub">Platform average</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-num">${stats.totalCategories}</div>
+        <div class="stat-label">Categories</div>
+        <div class="stat-sub">Active categories</div>
+      </div>`;
+
+    // Bar chart (CSS)
+    const maxCount = Math.max(...quizPerCategory.map(c => c.count), 1);
+    document.getElementById('cat-chart').innerHTML = quizPerCategory.map(c => `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:110px;font-size:.78rem;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c._id || 'Unknown'}</div>
+        <div style="flex:1;background:#F1F5F9;border-radius:4px;height:18px;position:relative">
+          <div style="width:${Math.round((c.count/maxCount)*100)}%;background:var(--primary);height:100%;border-radius:4px;transition:width .5s"></div>
+        </div>
+        <div style="font-size:.78rem;font-weight:600;color:#1E293B;width:24px">${c.count}</div>
+      </div>`).join('') || '<div class="empty-state"><div>No data yet</div></div>';
+
+    // Recent activity
+    document.getElementById('recent-activity').innerHTML = recentActivity.map(a => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F1F5F9">
+        <div>
+          <div style="font-size:.85rem;font-weight:600">${a.userId?.name || 'User'}</div>
+          <div style="font-size:.75rem;color:#94A3B8">${a.categoryName} • ${timeAgo(a.createdAt)}</div>
+        </div>
+        <span class="badge badge-${gradeColor(a.grade)}">${a.percentage}%</span>
+      </div>`).join('') || '<div class="empty-state">No recent activity</div>';
+
+  } catch (e) { showToast('Failed to load dashboard', 'error'); }
+}
+
+// ── USERS ────────────────────────────────────────────────
+let searchTimer;
+function searchUsers() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { usersPage = 1; loadUsers(); }, 400);
+}
+
+async function loadUsers() {
+  const search = document.getElementById('user-search')?.value || '';
+  try {
+    const res = await fetch(`${API}/admin/users?page=${usersPage}&limit=15&search=${encodeURIComponent(search)}`, { headers: headers() });
+    const { data, total, pages } = await res.json();
+
+    document.getElementById('user-count').textContent = `${total} users total`;
+    document.getElementById('users-table').innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Name</th><th>Email</th><th>Quizzes</th><th>Avg Score</th><th>Status</th><th>Joined</th><th>Actions</th>
+        </tr></thead>
+        <tbody>${data.map(u => `
+          <tr>
+            <td><strong>${u.name}</strong></td>
+            <td style="color:#64748B">${u.email}</td>
+            <td>${u.totalQuizzes}</td>
+            <td>${u.totalQuizzes > 0 ? Math.round(u.totalScore / u.totalQuizzes) + '%' : '—'}</td>
+            <td><span class="badge badge-${u.isActive ? 'green' : 'red'}">${u.isActive ? 'Active' : 'Inactive'}</span></td>
+            <td style="color:#94A3B8;font-size:.8rem">${new Date(u.createdAt).toLocaleDateString()}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn btn-sm btn-outline" onclick="toggleUser('${u._id}', this)">${u.isActive ? 'Deactivate' : 'Activate'}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('${u._id}', this)">Delete</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+    renderPagination('users-pagination', usersPage, pages, (p) => { usersPage = p; loadUsers(); });
+  } catch (e) { showToast('Failed to load users', 'error'); }
+}
+
+async function toggleUser(id, btn) {
+  try {
+    const res = await fetch(`${API}/admin/users/${id}/toggle`, { method: 'PUT', headers: headers() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(data.message, 'success');
+    loadUsers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteUser(id, btn) {
+  if (!confirm('Delete this user and ALL their data permanently?')) return;
+  try {
+    const res = await fetch(`${API}/admin/users/${id}`, { method: 'DELETE', headers: headers() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('User deleted', 'success');
+    loadUsers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── CATEGORIES ───────────────────────────────────────────
+async function loadCategories() {
+  try {
+    const res = await fetch(`${API}/admin/categories`, { headers: headers() });
+    const { data } = await res.json();
+
+    document.getElementById('categories-table').innerHTML = `
+      <table>
+        <thead><tr><th>Icon</th><th>Name</th><th>Description</th><th>Topics</th><th>Quizzes</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${data.map(c => `
+          <tr>
+            <td style="font-size:1.4rem">${c.icon}</td>
+            <td><strong>${c.name}</strong></td>
+            <td style="max-width:220px;font-size:.82rem;color:#64748B">${c.description}</td>
+            <td style="font-size:.78rem;color:#94A3B8">${c.topics?.slice(0,3).join(', ')}${c.topics?.length > 3 ? '…' : ''}</td>
+            <td>${c.totalQuizzes}</td>
+            <td><span class="badge badge-${c.isActive ? 'green' : 'red'}">${c.isActive ? 'Active' : 'Inactive'}</span></td>
+            <td>
+              <div class="row-actions">
+                <button class="btn btn-sm btn-outline" onclick="editCat(${JSON.stringify(c).replace(/"/g,'&quot;')})">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteCat('${c._id}')">Delete</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) { showToast('Failed to load categories', 'error'); }
+}
+
+function openCatModal() {
+  currentCatId = null;
+  document.getElementById('cat-modal-title').textContent = 'Add Category';
+  ['cat-name','cat-icon','cat-desc','cat-topics'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cat-order').value = '';
+  document.getElementById('cat-color').value = '#3B82F6';
+  document.getElementById('cat-modal').classList.add('open');
+}
+function editCat(c) {
+  currentCatId = c._id;
+  document.getElementById('cat-modal-title').textContent = 'Edit Category';
+  document.getElementById('cat-name').value  = c.name;
+  document.getElementById('cat-icon').value  = c.icon;
+  document.getElementById('cat-desc').value  = c.description;
+  document.getElementById('cat-topics').value = c.topics?.join(', ') || '';
+  document.getElementById('cat-order').value = c.order;
+  document.getElementById('cat-color').value = c.color || '#3B82F6';
+  document.getElementById('cat-modal').classList.add('open');
+}
+function closeCatModal() { document.getElementById('cat-modal').classList.remove('open'); }
+
+async function saveCategory() {
+  const body = {
+    name:        document.getElementById('cat-name').value,
+    description: document.getElementById('cat-desc').value,
+    icon:        document.getElementById('cat-icon').value || '📚',
+    color:       document.getElementById('cat-color').value,
+    order:       parseInt(document.getElementById('cat-order').value) || 0,
+    topics:      document.getElementById('cat-topics').value.split(',').map(t => t.trim()).filter(Boolean),
+  };
+  if (!body.name || !body.description) return showToast('Name and description required', 'error');
+
+  try {
+    const url    = currentCatId ? `${API}/admin/categories/${currentCatId}` : `${API}/admin/categories`;
+    const method = currentCatId ? 'PUT' : 'POST';
+    const res    = await fetch(url, { method, headers: headers(), body: JSON.stringify(body) });
+    const data   = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(currentCatId ? 'Category updated' : 'Category created', 'success');
+    closeCatModal();
+    loadCategories();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteCat(id) {
+  if (!confirm('Delete this category?')) return;
+  try {
+    const res = await fetch(`${API}/admin/categories/${id}`, { method: 'DELETE', headers: headers() });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast('Category deleted', 'success');
+    loadCategories();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── RESULTS ──────────────────────────────────────────────
+async function loadResults() {
+  try {
+    const res = await fetch(`${API}/admin/results?page=${resultsPage}&limit=15`, { headers: headers() });
+    const { data, total, pages } = await res.json();
+
+    document.getElementById('results-table').innerHTML = `
+      <table>
+        <thead><tr><th>User</th><th>Category</th><th>Score</th><th>Grade</th><th>Time Taken</th><th>Date</th></tr></thead>
+        <tbody>${data.map(r => `
+          <tr>
+            <td><strong>${r.userId?.name || '—'}</strong><br><span style="font-size:.75rem;color:#94A3B8">${r.userId?.email || ''}</span></td>
+            <td>${r.categoryName || '—'}</td>
+            <td><strong>${r.score}/${r.total}</strong> <span style="color:#94A3B8">(${r.percentage}%)</span></td>
+            <td><span class="badge badge-${gradeColor(r.grade)}">${r.grade}</span></td>
+            <td style="color:#94A3B8;font-size:.82rem">${r.timeTaken ? Math.floor(r.timeTaken/60)+'m '+r.timeTaken%60+'s' : '—'}</td>
+            <td style="color:#94A3B8;font-size:.8rem">${new Date(r.createdAt).toLocaleDateString()}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+    renderPagination('results-pagination', resultsPage, pages, (p) => { resultsPage = p; loadResults(); });
+  } catch (e) { showToast('Failed to load results', 'error'); }
+}
+
+// ── STATS ────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const res = await fetch(`${API}/admin/stats/category`, { headers: headers() });
+    const { data } = await res.json();
+
+    document.getElementById('stats-table').innerHTML = `
+      <table>
+        <thead><tr><th>Category</th><th>Total Attempts</th><th>Avg Score</th><th>Highest Score</th><th>Lowest Score</th></tr></thead>
+        <tbody>${data.map(s => `
+          <tr>
+            <td><strong>${s._id || 'Unknown'}</strong></td>
+            <td>${s.totalAttempts}</td>
+            <td>${Math.round(s.avgScore)}%</td>
+            <td style="color:var(--success)">${s.maxScore}%</td>
+            <td style="color:var(--danger)">${s.minScore}%</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (e) { showToast('Failed to load stats', 'error'); }
+}
+
+// ── Pagination ───────────────────────────────────────────
+function renderPagination(containerId, current, total, onChange) {
+  const el = document.getElementById(containerId);
+  if (total <= 1) { el.innerHTML = ''; return; }
+  let html = `<button class="page-btn" onclick="(${onChange.toString()})(${current - 1})" ${current === 1 ? 'disabled' : ''}>←</button>`;
+  for (let i = 1; i <= total; i++) {
+    if (i === 1 || i === total || Math.abs(i - current) <= 1) {
+      html += `<button class="page-btn ${i === current ? 'active' : ''}" onclick="(${onChange.toString()})(${i})">${i}</button>`;
+    } else if (Math.abs(i - current) === 2) {
+      html += `<span style="padding:0 4px;color:#94A3B8">…</span>`;
+    }
+  }
+  html += `<button class="page-btn" onclick="(${onChange.toString()})(${current + 1})" ${current === total ? 'disabled' : ''}>→</button>`;
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>
